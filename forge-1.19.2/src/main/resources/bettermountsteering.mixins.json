@@ -6,11 +6,11 @@
     "compatibilityLevel": "JAVA_17",
     "mixins": [
         "MixinCgmProjectileIgnoreMount",
-        "MixinCrossbowMountedHeadYaw",
-        "MixinEntityTurnDecouple",
-        "MixinLivingEntityRiddenInterp"
+        "MixinCrossbowMountedHeadYaw"
     ],
     "client": [
+        "MixinLivingEntityRiddenInterp",
+        "MixinEntityTurnDecouple",
         "MixinModPacketMountFaceCamera",
         "MixinCameraDecouple",
         "MixinCgmGunFireLatch",

@@ -1,5 +1,7 @@
 package com.bettermountsteering;
 
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 import com.bettermountsteering.compat.IntegrationRegistry;
 import com.bettermountsteering.compat.TaczHelper;
 import com.bettermountsteering.handler.MountSteeringHandler;
@@ -24,9 +26,11 @@ public class BetterMountSteeringMod {
         modBus.addListener(this::onCommonSetup);
         modBus.addListener(this::onClientSetup);
 
-        NeoForge.EVENT_BUS.register(MountSteeringHandler.getInstance());
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            NeoForge.EVENT_BUS.register(MountSteeringHandler.getInstance());
+        }
         TaczHelper.registerShootListener();
-        LOGGER.info("Seramicx's Better Mount Steering v1.0.5 loaded (NeoForge 1.21.1).");
+        LOGGER.info("Seramicx's Better Mount Steering loaded.");
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {

@@ -1,5 +1,7 @@
 package com.bettermountsteering;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import com.bettermountsteering.compat.IntegrationRegistry;
 import com.bettermountsteering.compat.TaczHelper;
 import com.bettermountsteering.handler.MountSteeringHandler;
@@ -22,7 +24,9 @@ public class BetterMountSteeringMod {
 
         FMLJavaModLoadingContext.get().getModEventBus().addListener(this::onCommonSetup);
 
-        MinecraftForge.EVENT_BUS.register(MountSteeringHandler.getInstance());
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            MinecraftForge.EVENT_BUS.register(MountSteeringHandler.getInstance());
+        }
         TaczHelper.registerShootListener();
         LOGGER.info("Seramicx's Better Mount Steering loaded.");
     }
