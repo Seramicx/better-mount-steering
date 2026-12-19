@@ -7,28 +7,29 @@ import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 @Mixin(Camera.class)
 public abstract class MixinCameraDecouple {
 
-    @Redirect(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getViewYRot(F)F"), require = 0)
-    private float bettermountsteering$redirectViewYRot(Entity entity, float partialTick) {
+    @WrapOperation(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getViewYRot(F)F"), require = 0)
+    private float bettermountsteering$redirectViewYRot(Entity entity, float partialTick, Operation<Float> original) {
         if (bettermountsteering$shouldRedirect(entity)) {
             return MountSteeringHandler.getDecoupledCameraYaw();
         }
-        return entity.getViewYRot(partialTick);
+        return original.call(entity, partialTick);
     }
 
-    @Redirect(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getViewXRot(F)F"), require = 0)
-    private float bettermountsteering$redirectViewXRot(Entity entity, float partialTick) {
+    @WrapOperation(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getViewXRot(F)F"), require = 0)
+    private float bettermountsteering$redirectViewXRot(Entity entity, float partialTick, Operation<Float> original) {
         if (bettermountsteering$shouldRedirect(entity)) {
             return MountSteeringHandler.getDecoupledCameraXRot();
         }
-        return entity.getViewXRot(partialTick);
+        return original.call(entity, partialTick);
     }
 
-    // Better Third Person redirects the same calls, so these stay optional and step aside for any external camera
+    // Better Third Person @Redirects the same calls; wrapping instead of redirecting works in either mixin order
     @Unique
     private static boolean bettermountsteering$shouldRedirect(Entity entity) {
         if (!MountSteeringHandler.isDecoupleActive() || entity != Minecraft.getInstance().player) {
