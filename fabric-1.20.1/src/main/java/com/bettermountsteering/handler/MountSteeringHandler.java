@@ -8,6 +8,8 @@ import com.bettermountsteering.compat.BetterCombatHelper;
 import com.bettermountsteering.compat.ControllableHelper;
 import com.bettermountsteering.compat.WizardryReduxHelper;
 import com.bettermountsteering.compat.WizardsHelper;
+import com.bettermountsteering.compat.IcysBetterHorsesHelper;
+import com.bettermountsteering.compat.ShoulderSurfingHelper;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -48,6 +50,7 @@ public class MountSteeringHandler {
     private boolean hadCombatLastTick = false;
     private boolean wasCombatLastTick = false;
     private boolean wasTpsBackLastTick = false;
+    private boolean wasShoulderSurfingLastTick = false;
 
     private MountSteeringHandler() {}
 
@@ -128,7 +131,12 @@ public class MountSteeringHandler {
     private static MountCameraSource activeCameraSource() {
         MountCameraSource source = MountSteeringApi.getCameraSource();
         if (source != null && source.isActive()) return source;
-        return BetterThirdPersonHelper.SOURCE.isActive() ? BetterThirdPersonHelper.SOURCE : null;
+        if (BetterThirdPersonHelper.SOURCE.isActive()) return BetterThirdPersonHelper.SOURCE;
+        return ShoulderSurfingHelper.SOURCE.isActive() ? ShoulderSurfingHelper.SOURCE : null;
+    }
+
+    private static boolean isFreeLookHeld() {
+        return ShoulderSurfingHelper.isFreeLooking() || IcysBetterHorsesHelper.isFreeLookDown();
     }
 
     public static boolean isSteeringMount(LocalPlayer player) {
@@ -225,7 +233,10 @@ public class MountSteeringHandler {
 
         mountRotateActive = false;
         boolean tpsBack = Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_BACK;
-        boolean freshTpsBack = tpsBack && !wasTpsBackLastTick;
+        boolean shoulderSurfing = ShoulderSurfingHelper.isShoulderSurfing();
+        boolean leftShoulderSurfing = wasShoulderSurfingLastTick && !shoulderSurfing;
+        wasShoulderSurfingLastTick = shoulderSurfing;
+        boolean freshTpsBack = tpsBack && (!wasTpsBackLastTick || leftShoulderSurfing);
         wasTpsBackLastTick = tpsBack;
         if (!tpsBack) {
             deactivateDecouple(player);
@@ -261,7 +272,7 @@ public class MountSteeringHandler {
         float rawStrafe  = dir[1];
         float rawMagnitude = Mth.sqrt(rawForward * rawForward + rawStrafe * rawStrafe);
         boolean combatIdle = combat && rawMagnitude < 0.01F;
-        if (freshTpsBack && !decoupleActive) {
+        if ((freshTpsBack || freshMount) && !decoupleActive) {
             MountCameraSource seedSource = activeCameraSource();
             decoupledCameraYaw  = seedSource != null ? seedSource.yaw()  : player.getYRot();
             decoupledCameraXRot = seedSource != null ? seedSource.xRot() : player.getXRot();
@@ -334,6 +345,10 @@ public class MountSteeringHandler {
 
         if (freshMount || combatJustEnded) {
             mountSmoothedYaw = bodyYaw;
+        }
+
+        if (!combat && !freshMount && !Float.isNaN(mountSmoothedYaw) && isFreeLookHeld()) {
+            bodyYaw = mountSmoothedYaw;
         }
 
         float turnFactor = combat ? 1.0F : mountTurnSpeed();
